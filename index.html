@@ -47,7 +47,7 @@ th,td{ padding:8px; border-bottom:1px solid #ddd; font-size:14px; }
   // 🔑 Your live Google Apps Script backend
   const API_URL = "https://script.google.com/macros/s/AKfycby7QYJ1WQhc1di0aACLCFTNYdz3ZvRuVA9MGppxuQsU9M2Bom5vkL6pkGz4CZ1EXP-Y/exec";
 
-  const STORAGE_KEY = "uncat_tx_notes_v_cloud_v1";
+  const STORAGE_KEY = "uncat_tx_notes_v_cloud_v2";
 
   async function loadNotes() {
     let cloudNotes = {};
@@ -80,15 +80,18 @@ th,td{ padding:8px; border-bottom:1px solid #ddd; font-size:14px; }
       inp.addEventListener("input", () => {
         const note = inp.value;
 
-        // Save locally for instant UX
+        // 1) Save locally for instant UX
         localNotes[id] = note;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(localNotes));
 
-        // Save to Google Sheet backend
+        // 2) Save to Google Sheet backend via form data
+        const formData = new URLSearchParams();
+        formData.append("id", id);
+        formData.append("note", note);
+
         fetch(API_URL, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, note })
+          body: formData
         }).catch(err => {
           console.log("Cloud save failed", err);
         });
@@ -98,6 +101,7 @@ th,td{ padding:8px; border-bottom:1px solid #ddd; font-size:14px; }
 
   loadNotes();
 </script>
+
 
 </body>
 </html>
