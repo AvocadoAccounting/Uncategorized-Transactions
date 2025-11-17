@@ -22,16 +22,61 @@ th,td{ padding:8px; border-bottom:1px solid #ddd; font-size:14px; }
 </tbody>
 </table>
 <script>
-let key="uncat_tx_notes_v2";
-let saved = JSON.parse(localStorage.getItem(key) || "{}");
-document.querySelectorAll(".note-input").forEach(inp=>{
-  let id = inp.dataset.id;
-  inp.value = saved[id] || "";
-  inp.addEventListener("input",()=>{
-    saved[id]=inp.value;
-    localStorage.setItem(key,JSON.stringify(saved));
-  });
-});
+  // 🔑 Your live Google Apps Script backend
+  const API_URL = "https://script.google.com/macros/s/AKfycby7QYJ1WQhc1di0aACLCFTNYdz3ZvRuVA9MGppxuQsU9M2Bom5vkL6pkGz4CZ1EXP-Y/exec";
+
+  const STORAGE_KEY = "uncat_tx_notes_v_cloud_v1";
+
+  async function loadNotes() {
+    let cloudNotes = {};
+    try {
+      const res = await fetch(API_URL);
+      if (res.ok) {
+        cloudNotes = await res.json();
+      } else {
+        console.log("Backend returned non-OK", res.status);
+      }
+    } catch (e) {
+      console.log("Cloud fetch failed, using local only", e);
+    }
+
+    const localNotes = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+
+    document.querySelectorAll(".note-input").forEach(inp => {
+      const id = inp.dataset.id;   // 0,1,2,...
+
+      // Priority: cloud → local → empty
+      if (cloudNotes[id] !== undefined) {
+        inp.value = cloudNotes[id];
+      } else if (localNotes[id] !== undefined) {
+        inp.value = localNotes[id];
+      } else {
+        inp.value = "";
+      }
+
+      // Save whenever user types
+      inp.addEventListener("input", () => {
+        const note = inp.value;
+
+        // Save locally for instant UX
+        localNotes[id] = note;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(localNotes));
+
+        // Save to Google Sheet backend
+        fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, note })
+        }).catch(err => {
+          console.log("Cloud save failed", err);
+        });
+      });
+    });
+  }
+
+  loadNotes();
 </script>
+
+
 </body>
 </html>
