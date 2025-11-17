@@ -46,8 +46,9 @@ th,td{ padding:8px; border-bottom:1px solid #ddd; font-size:14px; }
 <script>
   // 🔑 Your live Google Apps Script backend
   const API_URL = "https://script.google.com/macros/s/AKfycbxeNqDO2i8t60slI3FqVE5S5YcW-wFkDKM7PnVycy2p1m6nRAJbhg-9pqU_DwY5sDW2/exec";
+  // ^ if your Manage deployments shows a different /exec URL, paste THAT one here instead
 
-  const STORAGE_KEY = "uncat_tx_notes_v_cloud_v1";
+  const STORAGE_KEY = "uncat_tx_notes_v_cloud_v2";
 
   async function loadNotes() {
     let cloudNotes = {};
@@ -84,12 +85,10 @@ th,td{ padding:8px; border-bottom:1px solid #ddd; font-size:14px; }
         localNotes[id] = note;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(localNotes));
 
-        // Save to Google Sheet backend
+        // Save to Google Sheet backend — NO custom headers → no CORS issues
         fetch(API_URL, {
           method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, note })
+          body: JSON.stringify({ id, note })   // Content-Type defaults to text/plain
         }).catch(err => {
           console.log("Cloud save failed", err);
         });
